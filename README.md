@@ -1,1 +1,5 @@
-# ST-Recap-Savings
+# ST-Recap-Savings v1.0.3 — Persistent Savings Display
+
+Retains the last complete whole-chat Russian Narrative saver estimate per chat/model/provider. On a failed or cancelled swipe, during recomputation, on tokenizer error, after a Prompt Manager redraw or browser reload, restores the last result marked `last`. A complete new calculation replaces it, including a legitimate zero. Disabled saver, disabled Chat History, other APIs or missing chat hide the badge. Bounded display cache (64 entries, numeric results only), in-memory fallback if localStorage fails. Existing regex comparison and per-post reuse preserved; no model generation requests. The whole-chat savings estimate is independent of native allocated history and must never be subtracted from native ST totals again.
+
+Tests: `node display-cache.test.mjs` and `node display-integration.test.mjs` (Node 22). Both passed, as did syntax checks. Integration uses mocked DOM/tokenizer, not live Android/ST. Source basis: public repository main as inspected December 2, 2026; base manifest 1.0.2. Existing core algorithm retained. Author: nothingsuspiciousright.

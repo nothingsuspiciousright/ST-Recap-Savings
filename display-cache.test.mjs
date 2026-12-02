@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {displayCache,displayScope,validChronicle,validRecap,afterCount} from './display-cache.mjs';
+const m=new Map();const s={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+const c={chatId:'a',groupId:null,characterId:1,characters:[{}, {avatar:'one.png'}],mainApi:'openai',chatCompletionSettings:{custom_model:'carbon'}};
+const a=displayScope(c),b=displayScope({...c,chatId:'b'}),model=displayScope({...c,chatCompletionSettings:{custom_model:'other'}});
+assert.notEqual(a,b);assert.notEqual(a,model);assert.notEqual(a,displayScope({...c,groupId:1}));assert.equal(a,displayScope({...c,characterId:0,characters:[{avatar:'one.png'}]}));assert.equal(displayScope({...c,chatId:''}),'');
+const prev={dry:true,applied:2,tokens:4392,nativeHistory:35511,nativeTotal:52692};
+let store=displayCache(s,'ch',validChronicle);assert(store.put(a+'|preview',prev));assert(!store.put(a+'|preview',{...prev,tokens:NaN}));assert(!store.put(a+'|preview',{...prev,applied:0}));assert.deepEqual(store.get(a+'|preview'),prev);assert.equal(store.get(b+'|preview'),null);assert.equal(store.get(model+'|preview'),null);
+store.put(a+'|request',{dry:false,applied:1,tokens:100,nativeHistory:null,nativeTotal:null});assert.deepEqual(store.get(a+'|preview'),prev);
+store=displayCache(s,'ch',validChronicle);assert.deepEqual(store.get(a+'|preview'),prev);assert.equal(afterCount(prev.nativeHistory,prev.tokens),31119);assert.equal(afterCount(prev.nativeTotal,prev.tokens),48300);assert.equal(afterCount(0,4392),null);assert.equal(afterCount(100,4392),null);assert.equal(afterCount(100,-5),105);
+let recap=displayCache(s,'recap',validRecap,2);recap.put(a,{saved:103000,posts:250});assert(!recap.put(a,{saved:NaN,posts:250}));assert.equal(recap.get(a).saved,103000);recap.put(b,{saved:0,posts:0});assert.equal(recap.get(b).saved,0);assert.equal(recap.get(a).saved,103000);recap.put(model,{saved:1,posts:1});assert.equal(recap.get(a),null);assert.equal(displayCache(s,'recap',validRecap,2).get(b).saved,0);
+const broken={getItem(){throw Error('quota');},setItem(){throw Error('quota');}};recap=displayCache(broken,'x',validRecap);assert(recap.put(a,{saved:1,posts:1}));assert.equal(recap.get(a).saved,1);recap.remove(a);assert.equal(recap.get(a),null);
+m.set('corrupt','not json');assert.equal(displayCache(s,'corrupt',validRecap).get(a),null);
+console.log('PASS: chat/model/group isolation, stable avatar identity, preview/request separation, failed measurements, valid zero, reload, bounded cache, storage failure and paired arithmetic (no recap subtraction)');
